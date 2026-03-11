@@ -23,6 +23,7 @@ from plotting import (
     plot_variogram,
     plot_variogram_two_models,
     plot_kriged_surfaces,
+    plot_kriging_variance_surfaces,
     plot_arps_curve,
 )
 
@@ -185,6 +186,10 @@ with tabs[2]:
         )
         fig_surf = plot_kriged_surfaces(kriging_results, df)
         st.plotly_chart(fig_surf, width="stretch")
+        st.subheader("Kriging variance (uncertainty)")
+        st.caption("Prediction variance σ² from ordinary kriging; higher values indicate more uncertainty.")
+        fig_var = plot_kriging_variance_surfaces(kriging_results, df)
+        st.plotly_chart(fig_var, width="stretch")
         st.session_state["kriging_results"] = kriging_results
     except Exception as e:
         msg = (

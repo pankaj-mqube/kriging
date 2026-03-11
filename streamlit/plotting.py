@@ -262,6 +262,54 @@ def plot_kriged_surfaces(
     return fig
 
 
+def plot_kriging_variance_surfaces(
+    kriging_results: Dict[str, Any],
+    df: pd.DataFrame,
+) -> go.Figure:
+    """Three kriging variance surfaces (σ² for qi, Di, b) as subplots."""
+    grid_lat = kriging_results["grid_lat"]
+    grid_lon = kriging_results["grid_lon"]
+    grid_lon_display = grid_lon.copy()
+    if np.any(grid_lon_display > 180):
+        grid_lon_display = np.where(grid_lon_display > 180, grid_lon_display - 360, grid_lon_display)
+    obs_lon = df["lon"].values
+    obs_lat = df["lat"].values
+
+    fig = make_subplots(
+        rows=1, cols=3,
+        subplot_titles=("Variance σ²(q<sub>i</sub>)", "Variance σ²(D<sub>i</sub>)", "Variance σ²(b)"),
+        horizontal_spacing=0.08,
+    )
+    x_1d = grid_lon_display[0, :] if grid_lon_display.ndim > 1 else grid_lon_display
+    y_1d = grid_lat[:, 0] if grid_lat.ndim > 1 else grid_lat
+    for col, (key, label) in enumerate(
+        [("ss_qi", "σ²(qᵢ)"), ("ss_di", "σ²(Dᵢ)"), ("ss_b", "σ²(b)")], start=1
+    ):
+        fig.add_trace(
+            go.Contour(
+                x=x_1d, y=y_1d, z=kriging_results[key],
+                colorscale="Reds",
+                colorbar=dict(title=label, len=0.85, x=col / 3.0 - 0.02),
+                contours=dict(showlabels=True),
+            ),
+            row=1, col=col,
+        )
+        fig.add_trace(
+            go.Scatter(
+                x=obs_lon, y=obs_lat,
+                mode="markers",
+                marker=dict(size=6, symbol="circle-open", line=dict(width=1, color="white")),
+                name="Samples" if col == 1 else None,
+                showlegend=(col == 1),
+            ),
+            row=1, col=col,
+        )
+    fig.update_layout(**_LAYOUT_COMMON, height=400)
+    fig.update_xaxes(title_text="Longitude", tickfont=_AXIS_FONT)
+    fig.update_yaxes(title_text="Latitude", tickfont=_AXIS_FONT)
+    return fig
+
+
 def plot_arps_curve(
     t: np.ndarray,
     q: np.ndarray,
